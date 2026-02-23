@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Social Saver Dashboard</title>
+    <style>
+        body { font-family: Arial; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { text-align: center; color: #333; }
+        .search { width: 100%; padding: 10px; margin: 20px 0; }
+        .filters { display: flex; gap: 10px; margin: 20px 0; }
+        .filter-btn { padding: 10px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+        .card { background: white; border-radius: 10px; padding: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .card img { width: 100%; height: 200px; object-fit: cover; border-radius: 5px; }
+        .category { display: inline-block; padding: 5px 10px; background: #28a745; color: white; border-radius: 15px; font-size: 12px; }
+        .loading { text-align: center; padding: 50px; }
+        .random-btn { display: block; width: 200px; margin: 20px auto; padding: 15px; background: #ffc107; border: none; border-radius: 5px; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📚 My Social Saver Dashboard</h1>
+        
+        <input type="text" class="search" id="search" placeholder="🔍 Search saved content...">
+        
+        <div class="filters">
+            <button class="filter-btn" onclick="filterPosts('all')">All</button>
+            <button class="filter-btn" onclick="filterPosts('Fitness')">🏋️ Fitness</button>
+            <button class="filter-btn" onclick="filterPosts('Coding')">💻 Coding</button>
+            <button class="filter-btn" onclick="filterPosts('Food')">🍳 Food</button>
+            <button class="filter-btn" onclick="filterPosts('Travel')">✈️ Travel</button>
+            <button class="filter-btn" onclick="filterPosts('Design')">🎨 Design</button>
+        </div>
+
+        <button class="random-btn" onclick="getRandomPost()">🎲 Random Inspiration</button>
+
+        <div class="cards" id="cards">
+            <div class="loading">Loading saved content...</div>
+        </div>
+    </div>
+
+    <script>
+        let allPosts = [];
+
+        // Load posts from Firebase or local JSON
+        async function loadPosts() {
+            try {
+                // Try to fetch from Firebase via a backend endpoint
+                const response = await fetch('/api/posts');
+                const posts = await response.json();
+                allPosts = posts;
+                displayPosts(posts);
+            } catch (error) {
+                console.log('Using mock data');
+                // Mock data for testing
+                allPosts = [
+                    {
+                        title: "Sample Post",
+                        author: "Test User",
+                        summary: "This is a test post",
+                        category: "Other",
+                        thumbnail: "https://via.placeholder.com/300",
+                        url: "#"
+                    }
+                ];
+                displayPosts(allPosts);
+            }
+        }
+
+        function displayPosts(posts) {
+            const container = document.getElementById('cards');
+            if (posts.length === 0) {
+                container.innerHTML = '<div class="loading">No posts yet. Send some Instagram links to your bot!</div>';
+                return;
+            }
+
+            container.innerHTML = posts.map(post => `
+                <div class="card" data-category="${post.category}">
+                    <img src="${post.thumbnail || 'https://via.placeholder.com/300'}" alt="Thumbnail">
+                    <span class="category">${post.category || 'Other'}</span>
+                    <h3>${post.title || 'Untitled'}</h3>
+                    <p>${post.summary || 'No summary'}</p>
+                    <small>By: ${post.author || 'Unknown'}</small><br>
+                    <a href="${post.url}" target="_blank">View Original</a>
+                </div>
+            `).join('');
+        }
+
+        function filterPosts(category) {
+            if (category === 'all') {
+                displayPosts(allPosts);
+            } else {
+                const filtered = allPosts.filter(post => post.category === category);
+                displayPosts(filtered);
+            }
+        }
+
+        function getRandomPost() {
+            if (allPosts.length === 0) return;
+            const random = allPosts[Math.floor(Math.random() * allPosts.length)];
+            alert(`🎲 Random Inspiration!\n\n${random.title}\n\n${random.summary}`);
+        }
+
+        // Search functionality
+        document.getElementById('search').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = allPosts.filter(post => 
+                (post.title && post.title.toLowerCase().includes(term)) ||
+                (post.summary && post.summary.toLowerCase().includes(term))
+            );
+            displayPosts(filtered);
+        });
+
+        // Load posts when page loads
+        loadPosts();
+    </script>
+</body>
+</html>
